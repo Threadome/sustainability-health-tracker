@@ -1,0 +1,22 @@
+# Java / Maven
+target/
+*.class
+
+# Local H2 database files
+data/
+
+# Node
+node_modules/
+dist/
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
