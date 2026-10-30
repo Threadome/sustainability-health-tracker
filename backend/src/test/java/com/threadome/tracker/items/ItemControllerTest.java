@@ -18,7 +18,7 @@ class ItemControllerTest {
     private MockMvc mockMvc;
 
     @Test
-    void validSubmission_returns201() throws Exception {
+    void validSubmission_totalIs100_returns201() throws Exception {
         String body = """
                 { "materials": [
                     { "material": "Cotton", "percentage": 60 },
@@ -30,6 +30,35 @@ class ItemControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void total85_returns400() throws Exception {
+        String body = """
+                { "materials": [
+                    { "material": "Cotton", "percentage": 85 }
+                ] }
+                """;
+
+        mockMvc.perform(post("/api/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void total110_returns400() throws Exception {
+        String body = """
+                { "materials": [
+                    { "material": "Cotton", "percentage": 60 },
+                    { "material": "Wool", "percentage": 50 }
+                ] }
+                """;
+
+        mockMvc.perform(post("/api/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
