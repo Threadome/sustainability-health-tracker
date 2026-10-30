@@ -6,6 +6,13 @@ function ItemEntryForm() {
   const [rows, setRows] = useState([{ ...EMPTY_ROW }])
   const [submitState, setSubmitState] = useState({ status: 'idle', message: '' })
 
+  const total = rows.reduce((sum, row) => {
+    const val = parseFloat(row.percentage)
+    return sum + (isNaN(val) ? 0 : val)
+  }, 0)
+
+  const isTotalValid = Math.abs(total - 100) < 0.01
+
   function updateRow(index, field, value) {
     const next = [...rows]
     next[index] = { ...next[index], [field]: value }
@@ -23,6 +30,8 @@ function ItemEntryForm() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (!isTotalValid) return
+
     setSubmitState({ status: 'loading', message: '' })
 
     const payload = {
@@ -84,7 +93,11 @@ function ItemEntryForm() {
         + Add material
       </button>
 
-      <button type="submit" disabled={submitState.status === 'loading'}>
+      <p style={{ color: isTotalValid ? 'green' : 'orange' }}>
+        Total: {total}% {isTotalValid ? '✓' : '(must equal 100%)'}
+      </p>
+
+      <button type="submit" disabled={!isTotalValid || submitState.status === 'loading'}>
         {submitState.status === 'loading' ? 'Submitting...' : 'Submit'}
       </button>
 
