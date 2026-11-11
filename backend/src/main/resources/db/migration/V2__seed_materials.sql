@@ -1,0 +1,21 @@
+-- THREAD-12: seed the materials table with the fabrics from THREAD-11 (docs/threadome-fabric-seed.csv)
+-- 17 fabrics + the OTHER fallback = 18 rows
+INSERT INTO materials (name, sustainability_score, health_score, sustainability_reason, health_reason) VALUES
+    ('Cotton', 70, 70, 'Thirsty crop that often relies on pesticides, but it biodegrades and doesn''t shed plastic microfibres.', 'Soft, breathable and gentle on skin, though conventional dyes and finishes can leave some residue.'),
+    ('Organic Cotton', 80, 85, 'Grown without synthetic pesticides and with fewer chemicals, and it breaks down naturally at end of life.', 'Soft and breathable with minimal chemical processing, so it''s one of the gentlest options for skin.'),
+    ('Recycled Cotton', 90, 70, 'Made from reclaimed cotton with little water or chemicals, though the shorter fibres wear out faster.', 'Breathable and gentle, but recycled fibres can carry dyes and finishes from their earlier life.'),
+    ('Polyester', 35, 40, 'Made from oil, sheds microplastics in the wash and is rarely recycled into new clothes.', 'Doesn''t absorb sweat well, so it can feel hot and hold onto odour.'),
+    ('Recycled Polyester', 55, 40, 'Made from recycled plastic, which saves oil, but it still sheds microplastics and can''t easily be recycled again.', 'Doesn''t absorb sweat well, so it can feel hot and hold onto odour, and recycled sources may carry unknown dye residues.'),
+    ('Wool', 75, 80, 'Natural, biodegradable and long-lasting, but sheep farming needs a lot of land and produces methane.', 'Great at resisting odour and regulating temperature, but coarser grades can feel prickly on sensitive skin.'),
+    ('Linen', 95, 90, 'Grown with little water or pesticides, very durable and fully biodegradable.', 'Very breathable and quick-drying with little chemical finishing, though it feels rough until it softens.'),
+    ('Hemp', 95, 90, 'Fast-growing with few pesticides, very durable and fully biodegradable.', 'Very breathable and minimally processed, though it can feel rough until it softens.'),
+    ('Silk', 65, 80, 'Natural and biodegradable, but producing the thread is resource-intensive and silk wears out faster than most fabrics.', 'Smooth and very gentle on skin and resists odour, but only moderately breathable.'),
+    ('Nylon', 40, 50, 'Made from oil using energy-intensive processes and rarely recycled, though it lasts a long time and sheds less than polyester.', 'Smooth but absorbs little moisture, holds some odour, and is usually dyed with dyes that can irritate some skin.'),
+    ('Elastane', 20, 25, 'Made from oil, hard to recycle, and it makes the blends it''s in harder to recycle too.', 'Traps heat and sweat, holds odour, and the rubber chemicals in it can cause skin reactions for some people.'),
+    ('Viscose', 50, 65, 'Made from wood pulp using harsh chemicals that can pollute, and it wears out quickly, though it does biodegrade.', 'Soft and breathable, but leftover process chemicals can remain in some fabrics.'),
+    ('Bamboo', 50, 65, 'Usually bamboo viscose: plant-based, but made with harsh chemicals, so it is scored like viscose, not a natural fibre.', 'Soft and breathable, but leftover process chemicals can remain in some fabrics.'),
+    ('Modal', 70, 70, 'Made from beech wood pulp in a more controlled process than viscose, and it biodegrades.', 'Soft, smooth and breathable with a typical dye and finish load.'),
+    ('Lyocell', 75, 90, 'Made from wood pulp in a closed-loop process that reuses almost all of its solvent, and it biodegrades.', 'Very smooth, breathable and good at wicking moisture, so it''s gentle on sensitive skin.'),
+    ('Acrylic', 10, 40, 'Made from oil using hazardous chemicals, sheds the most microplastics when washed, and can''t be recycled.', 'Can feel scratchy, traps heat, holds odour, and may carry chemical residues.'),
+    ('Cashmere', 60, 70, 'Soft and biodegradable, but goat grazing damages grassland and the fabric is fragile.', 'Very soft and fine so rarely itchy, but only moderately breathable and can hold some odour.'),
+    ('Other / Unknown', 50, 50, 'We don''t have data for this fabric yet.', 'We don''t have data for this fabric yet.');

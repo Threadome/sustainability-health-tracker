@@ -42,6 +42,28 @@ Open http://localhost:5173. The New Scan page shows **Backend connected** when t
 
 The frontend calls the backend at `http://localhost:8080` by default. To point it somewhere else, copy `frontend/.env.example` to `frontend/.env` and change `VITE_API_URL`.
 
+## Materials table and seed data
+
+The `materials` table is the fabric reference data the scoring uses. It has one row per fabric (17 fabrics plus an `Other / Unknown` fallback, from THREAD-11):
+
+| Column | What it holds |
+|---|---|
+| `id` | Row number, assigned automatically |
+| `name` | Fabric name, e.g. `Polyester` (unique) |
+| `sustainability_score` | 0-100, higher is better: how little harm the fibre does to the environment |
+| `health_score` | 0-100, higher is better: how safe and comfortable it is against skin |
+| `sustainability_reason`, `health_reason` | One plain sentence explaining each score |
+
+The two scores are worked out separately (see `docs/scoring-rubric.md`), so a fabric can score well on one and badly on the other.
+
+**How seeding works:** [Flyway](https://documentation.red-gate.com/flyway) runs the SQL files in `backend/src/main/resources/db/migration/` in order when the backend starts. `V1__create_materials_table.sql` creates the table, and `V2__seed_materials.sql` inserts the rows. Flyway records which files it has already run, so each one runs only once per database. Hibernate is set to `ddl-auto=validate`: it checks that the table matches `material/Material.java` and refuses to start if it doesn't, but it never changes the table itself.
+
+**Resetting your local database:** stop the backend, delete the database files with `rm backend/data/tracker*`, then start the backend again. Flyway rebuilds and reseeds everything. If startup fails with a Flyway error about a "non-empty schema", your database files are from before this change and need deleting the same way.
+
+**Checking the seed data:** `cd backend && ./mvnw test -Dtest=MaterialSeedTest` checks that there are 18 rows, that Polyester scores 35 / 40, and that every score is between 0 and 100.
+
+**Adding or changing a fabric:** don't edit `V2` once it has run. Flyway would notice the file changed and refuse to start. Add a new file instead, like `V3__add_tweed.sql` (with an `INSERT`) or `V3__update_cotton_scores.sql` (with an `UPDATE`), and update `EXPECTED_FABRIC_COUNT` in `MaterialSeedTest` if the number of rows changes.
+
 ## Running tests
 
 ```bash
