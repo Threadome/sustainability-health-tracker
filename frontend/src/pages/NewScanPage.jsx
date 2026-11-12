@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiGet } from '../api/client'
+import ItemEntryForm from '../components/ItemEntryForm'
 
 export default function NewScanPage() {
   const [backendStatus, setBackendStatus] = useState('checking')
@@ -18,7 +19,7 @@ export default function NewScanPage() {
         {backendStatus === 'connected' && 'Backend connected'}
         {backendStatus === 'offline' && 'Backend offline'}
       </p>
-      <p>The fabric entry form will go here.</p>
+      <ItemEntryForm />
     </section>
   )
 }
