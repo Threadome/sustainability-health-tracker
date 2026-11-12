@@ -7,8 +7,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -87,4 +90,34 @@ class ItemControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+
+
+        @Test
+    void percentageAbove100_returns400() throws Exception {
+        String body = """
+                { "materials": [
+                    { "material": "Cotton", "percentage": 101 }
+                ] }
+                """;
+
+        mockMvc.perform(post("/api/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details", hasItem("materials[0].percentage: Percentage must be at most 100")));
+    }
+    @Test
+    void negativePercentage_returns400() throws Exception {
+        String body = """
+                { "materials": [
+                    { "material": "Cotton", "percentage": -5 }
+                ] }
+                """;
+
+        mockMvc.perform(post("/api/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details", hasItem("materials[0].percentage: Percentage must be at least 0")));
+    }
 }
