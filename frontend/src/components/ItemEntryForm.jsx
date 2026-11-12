@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import useMaterials from '../hooks/useMaterials'
+import MaterialSelect, { MaterialsNotice } from './MaterialSelect'
 
 const EMPTY_ROW = { material: '', percentage: '' }
 
 function ItemEntryForm() {
   const [rows, setRows] = useState([{ ...EMPTY_ROW }])
   const [submitState, setSubmitState] = useState({ status: 'idle', message: '' })
+  const materials = useMaterials()
 
   const total = rows.reduce((sum, row) => {
     const val = parseFloat(row.percentage)
@@ -64,15 +67,16 @@ function ItemEntryForm() {
   return (
     <form onSubmit={handleSubmit} style={{ fontFamily: 'sans-serif', maxWidth: 480 }}>
       <h2>Enter fabric materials</h2>
+      <MaterialsNotice status={materials.status} />
 
       {rows.map((row, index) => (
         <div key={index} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <input
-            type="text"
-            placeholder="Material (e.g. Cotton)"
+          <MaterialSelect
             value={row.material}
-            onChange={(e) => updateRow(index, 'material', e.target.value)}
-            style={{ flex: 2 }}
+            onChange={(value) => updateRow(index, 'material', value)}
+            materials={materials.materials}
+            takenNames={rows.filter((_, i) => i !== index).map((r) => r.material)}
+            disabled={materials.status !== 'ready'}
           />
           <input
             type="number"
