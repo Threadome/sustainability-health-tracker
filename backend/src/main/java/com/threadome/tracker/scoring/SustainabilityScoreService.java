@@ -18,7 +18,8 @@ public class SustainabilityScoreService {
     }
 
     public SustainabilityScoreResponse calculate(List<MaterialEntry> materials) {
-        var result = calculator.calculate(materials, Material::getSustainabilityScore);
+        var result = calculator.calculate(materials, Material::getSustainabilityScore,
+                Material::getSustainabilityReason);
         return new SustainabilityScoreResponse(result.score(), result.breakdown());
     }
 }

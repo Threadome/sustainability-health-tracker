@@ -21,13 +21,12 @@ public class ScoreController {
         this.healthScoreService = healthScoreService;
     }
 
-    // THREAD-16: both scores in one response
+    // THREAD-16: both scores in one response; THREAD-17: plus the per-material breakdown
     @PostMapping("/api/scores")
     public ItemScoresResponse scores(@Valid @RequestBody ItemRequest request) {
         var sustainability = sustainabilityScoreService.calculate(request.materials());
         var health = healthScoreService.calculate(request.materials());
-        return new ItemScoresResponse(sustainability.sustainabilityScore(), health.healthScore(),
-                sustainability.breakdown(), health.breakdown());
+        return ItemScoresResponse.from(sustainability, health);
     }
 
     // THREAD-15
