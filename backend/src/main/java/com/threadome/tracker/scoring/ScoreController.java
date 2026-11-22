@@ -8,18 +8,36 @@ import com.threadome.tracker.items.ItemRequest;
 
 import jakarta.validation.Valid;
 
+// All endpoints take the same body as POST /api/items
 @RestController
 public class ScoreController {
 
     private final SustainabilityScoreService sustainabilityScoreService;
+    private final HealthScoreService healthScoreService;
 
-    public ScoreController(SustainabilityScoreService sustainabilityScoreService) {
+    public ScoreController(SustainabilityScoreService sustainabilityScoreService,
+                           HealthScoreService healthScoreService) {
         this.sustainabilityScoreService = sustainabilityScoreService;
+        this.healthScoreService = healthScoreService;
     }
 
-    // THREAD-15: same body as POST /api/items, returns the weighted sustainability score
+    // THREAD-16: both scores in one response; THREAD-17: plus the per-material breakdown
+    @PostMapping("/api/scores")
+    public ItemScoresResponse scores(@Valid @RequestBody ItemRequest request) {
+        var sustainability = sustainabilityScoreService.calculate(request.materials());
+        var health = healthScoreService.calculate(request.materials());
+        return ItemScoresResponse.from(sustainability, health);
+    }
+
+    // THREAD-15
     @PostMapping("/api/scores/sustainability")
     public SustainabilityScoreResponse sustainabilityScore(@Valid @RequestBody ItemRequest request) {
         return sustainabilityScoreService.calculate(request.materials());
+    }
+
+    // THREAD-16
+    @PostMapping("/api/scores/health")
+    public HealthScoreResponse healthScore(@Valid @RequestBody ItemRequest request) {
+        return healthScoreService.calculate(request.materials());
     }
 }
