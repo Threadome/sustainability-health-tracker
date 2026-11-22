@@ -1,9 +1,19 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import NewScanPage from './NewScanPage'
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
+
+// The entry form on this page navigates on submit, so it needs a router around it.
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <NewScanPage />
+    </MemoryRouter>,
+  )
+}
 
 function stubFetch(impl) {
   vi.stubGlobal('fetch', vi.fn(impl))
@@ -13,7 +23,7 @@ describe('NewScanPage', () => {
   it('shows "Backend connected" when /api/health answers ok', async () => {
     stubFetch(async () => new Response(JSON.stringify({ status: 'ok' }), { status: 200 }))
 
-    render(<NewScanPage />)
+    renderPage()
 
     expect(await screen.findByText('Backend connected')).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith('http://localhost:8080/api/health', expect.anything())
@@ -24,7 +34,7 @@ describe('NewScanPage', () => {
       throw new TypeError('Failed to fetch')
     })
 
-    render(<NewScanPage />)
+    renderPage()
 
     expect(await screen.findByText('Backend offline')).toBeInTheDocument()
   })
