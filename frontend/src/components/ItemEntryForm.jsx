@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import useMaterials from '../hooks/useMaterials'
 import MaterialSelect, { MaterialsNotice } from './MaterialSelect'
 
@@ -6,7 +7,7 @@ const EMPTY_ROW = { material: '', percentage: '' }
 
 function ItemEntryForm() {
   const [rows, setRows] = useState([{ ...EMPTY_ROW }])
-  const [submitState, setSubmitState] = useState({ status: 'idle', message: '' })
+  const navigate = useNavigate()
   const materials = useMaterials()
 
   const total = rows.reduce((sum, row) => {
@@ -31,37 +32,17 @@ function ItemEntryForm() {
     setRows(rows.filter((_, i) => i !== index))
   }
 
-  async function handleSubmit(e) {
+  // THREAD-18: hand the materials to the results page, which calls POST /api/scores
+  // and shows a loading state while it waits.
+  function handleSubmit(e) {
     e.preventDefault()
     if (!isTotalValid) return
 
-    setSubmitState({ status: 'loading', message: '' })
-
-    const payload = {
-      materials: rows.map((row) => ({
-        material: row.material,
-        percentage: parseFloat(row.percentage),
-      })),
-    }
-
-    try {
-      const res = await fetch('http://localhost:8080/api/items', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        const detail = data.details ? data.details.join(', ') : data.error
-        throw new Error(detail || 'Submission failed')
-      }
-
-      setSubmitState({ status: 'success', message: 'Item submitted successfully.' })
-    } catch (err) {
-      setSubmitState({ status: 'error', message: err.message })
-    }
+    const materials = rows.map((row) => ({
+      material: row.material,
+      percentage: parseFloat(row.percentage),
+    }))
+    navigate('/results', { state: { materials } })
   }
 
   return (
@@ -101,12 +82,9 @@ function ItemEntryForm() {
         Total: {total}% {isTotalValid ? '✓' : '(must equal 100%)'}
       </p>
 
-      <button type="submit" disabled={!isTotalValid || submitState.status === 'loading'}>
-        {submitState.status === 'loading' ? 'Submitting...' : 'Submit'}
+      <button type="submit" disabled={!isTotalValid}>
+        Get scores
       </button>
-
-      {submitState.status === 'success' && <p style={{ color: 'green' }}>{submitState.message}</p>}
-      {submitState.status === 'error' && <p style={{ color: 'red' }}>{submitState.message}</p>}
     </form>
   )
 }

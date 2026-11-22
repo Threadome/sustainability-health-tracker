@@ -31,7 +31,7 @@ class SustainabilityScoreServiceTest {
         stub("Linen", 95);
         stub("Elastane", 20);
         stub("Other / Unknown", 50);
-        service = new SustainabilityScoreService(repository);
+        service = new SustainabilityScoreService(new WeightedScoreCalculator(repository));
     }
 
     @Test
@@ -50,7 +50,7 @@ class SustainabilityScoreServiceTest {
 
         assertThat(result.sustainabilityScore()).isEqualTo(59);
         assertThat(result.breakdown())
-                .extracting(SustainabilityScoreResponse.Breakdown::contribution)
+                .extracting(ScoreBreakdown::contribution)
                 .containsExactly(21.0, 38.0);
     }
 
