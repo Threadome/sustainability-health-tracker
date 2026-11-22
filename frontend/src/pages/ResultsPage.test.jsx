@@ -51,6 +51,7 @@ function renderResults(state = { materials: MATERIALS }) {
       <Routes>
         <Route path="/" element={<h2>Entry form</h2>} />
         <Route path="/results" element={<ResultsPage />} />
+        <Route path="/history" element={<h2>History</h2>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -177,5 +178,80 @@ describe('ResultsPage (THREAD-18)', () => {
     expect(fetch).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Check another item' }))
     expect(screen.getByRole('heading', { name: 'Entry form' })).toBeInTheDocument()
+  })
+})
+
+// THREAD-19: POST /api/scans answers with the scores plus id and createdAt.
+const SAVED = { id: 1, createdAt: '2026-11-22T20:15:00Z', ...SCORES }
+
+// Answers POST /api/scores with SCORES and POST /api/scans with saveImpl().
+function stubScoresAndSave(saveImpl) {
+  stubFetch((url) => (url.endsWith('/api/scans') ? saveImpl() : okJson(SCORES)()))
+}
+
+describe('Saving a scan (THREAD-19)', () => {
+  it('posts the materials to /api/scans and confirms the save', async () => {
+    stubScoresAndSave(async () => new Response(JSON.stringify(SAVED), { status: 201 }))
+
+    renderResults()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save scan' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Scan saved!')
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:8080/api/scans',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ materials: MATERIALS }) }),
+    )
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+  })
+
+  it('disables the button while saving, so a double click saves once', async () => {
+    let answer
+    stubScoresAndSave(() => new Promise((resolve) => (answer = resolve)))
+
+    renderResults()
+    const button = await screen.findByRole('button', { name: 'Save scan' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+
+    expect(button).toBeDisabled()
+    expect(button).toHaveTextContent('Saving...')
+    const saveCalls = fetch.mock.calls.filter(([url]) => url.endsWith('/api/scans'))
+    expect(saveCalls).toHaveLength(1)
+
+    answer(new Response(JSON.stringify(SAVED), { status: 201 }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Scan saved!')
+  })
+
+  it('links from the confirmation to the history page', async () => {
+    stubScoresAndSave(async () => new Response(JSON.stringify(SAVED), { status: 201 }))
+
+    renderResults()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save scan' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'history' }))
+
+    expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument()
+  })
+
+  it('shows the error and lets the user try again when the save fails', async () => {
+    stubScoresAndSave(
+      async () => new Response(JSON.stringify({ error: 'Database unavailable' }), { status: 500 }),
+    )
+
+    renderResults()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save scan' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "We couldn't save this scan. Database unavailable",
+    )
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save scan' })).toBeEnabled()
+  })
+
+  it('does not show a Save button when there is nothing to save', () => {
+    stubFetch(okJson(SCORES))
+
+    renderResults(null)
+
+    expect(screen.queryByRole('button', { name: 'Save scan' })).not.toBeInTheDocument()
   })
 })

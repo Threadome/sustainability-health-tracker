@@ -210,3 +210,33 @@ main {
   gap: 0.75rem;
   margin-top: 1.5rem;
 }
+
+/* THREAD-19: save button and its messages */
+.primary-button:disabled {
+  background-color: #8aa597;
+  cursor: default;
+}
+
+.save-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.save-scan p {
+  margin: 0;
+}
+
+.save-confirmation {
+  color: #2f7d4f;
+  font-weight: 600;
+}
+
+.save-confirmation a {
+  color: inherit;
+}
+
+.save-error {
+  color: #b3261e;
+}

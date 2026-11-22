@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
+import SaveScanButton from '../components/SaveScanButton'
 import ScoreBreakdown from '../components/ScoreBreakdown'
 import ScoreCard from '../components/ScoreCard'
 import useScores from '../hooks/useScores'
@@ -78,7 +79,7 @@ export default function ResultsPage() {
 
       <div className="results-actions">
         {checkAnother}
-        {/* THREAD-19: the Save button goes here. */}
+        <SaveScanButton materials={materials} />
       </div>
     </section>
   )
