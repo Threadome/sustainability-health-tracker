@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { apiGet } from '../api/client'
+import { apiDelete, apiGet } from '../api/client'
 import { ratingBand } from '../scoring/ratingBand'
 import { formatDateTime, materialsSummary } from '../utils/formatScan'
 
@@ -15,8 +15,12 @@ function ScoreBadge({ label, score }) {
 
 // THREAD-20: saved scans from GET /api/scans, newest first (the backend does the ordering).
 // Clicking one reopens it on the results page at /results/:id.
+// THREAD-21: each scan has a Delete button, which asks for confirmation before calling
+// DELETE /api/scans/:id.
 export default function HistoryPage() {
   const [state, setState] = useState({ status: 'loading', scans: [], error: null })
+  // THREAD-21: the scan being confirmed or deleted, and the last delete error
+  const [deleting, setDeleting] = useState({ id: null, status: 'idle', error: null })
 
   useEffect(() => {
     let cancelled = false
@@ -31,6 +35,30 @@ export default function HistoryPage() {
       cancelled = true
     }
   }, [])
+
+  const removeFromList = (id) =>
+    setState((current) => ({ ...current, scans: current.scans.filter((scan) => scan.id !== id) }))
+
+  const askToDelete = (id) => setDeleting({ id, status: 'confirming', error: null })
+  const cancelDelete = () => setDeleting({ id: null, status: 'idle', error: null })
+
+  const confirmDelete = (id) => {
+    setDeleting({ id, status: 'deleting', error: null })
+    apiDelete(`/api/scans/${id}`)
+      .then(() => {
+        removeFromList(id)
+        setDeleting({ id: null, status: 'idle', error: null })
+      })
+      .catch((error) => {
+        if (error.status === 404) {
+          // Already gone (e.g. deleted in another tab), so just drop it from the list
+          removeFromList(id)
+          setDeleting({ id: null, status: 'idle', error: null })
+        } else {
+          setDeleting({ id, status: 'error', error })
+        }
+      })
+  }
 
   return (
     <section>
@@ -58,20 +86,63 @@ export default function HistoryPage() {
 
       {state.status === 'ready' && state.scans.length > 0 && (
         <ul className="history-list" aria-label="Saved scans">
-          {state.scans.map((scan) => (
-            <li key={scan.id}>
-              <Link to={`/results/${scan.id}`} className="history-item">
-                <span className="history-materials">{materialsSummary(scan.materials)}</span>
-                <time className="history-date" dateTime={scan.createdAt}>
-                  {formatDateTime(scan.createdAt)}
-                </time>
-                <span className="history-scores">
-                  <ScoreBadge label="Sustainability" score={scan.sustainabilityScore} />
-                  <ScoreBadge label="Health" score={scan.healthScore} />
-                </span>
-              </Link>
-            </li>
-          ))}
+          {state.scans.map((scan) => {
+            const summary = materialsSummary(scan.materials)
+            const isThis = deleting.id === scan.id
+            return (
+              <li key={scan.id} className="history-row">
+                <Link to={`/results/${scan.id}`} className="history-item">
+                  <span className="history-materials">{summary}</span>
+                  <time className="history-date" dateTime={scan.createdAt}>
+                    {formatDateTime(scan.createdAt)}
+                  </time>
+                  <span className="history-scores">
+                    <ScoreBadge label="Sustainability" score={scan.sustainabilityScore} />
+                    <ScoreBadge label="Health" score={scan.healthScore} />
+                  </span>
+                </Link>
+
+                {!isThis && (
+                  <button
+                    type="button"
+                    className="delete-button"
+                    aria-label={`Delete scan: ${summary}`}
+                    onClick={() => askToDelete(scan.id)}
+                  >
+                    Delete
+                  </button>
+                )}
+
+                {isThis && (
+                  <div className="delete-confirm" role="group" aria-label="Confirm delete">
+                    <p>
+                      {deleting.status === 'error'
+                        ? `We couldn't delete this scan. ${deleting.error?.message}`
+                        : 'Delete this scan? This can’t be undone.'}
+                    </p>
+                    <button
+                      type="button"
+                      className="danger-button"
+                      onClick={() => confirmDelete(scan.id)}
+                      disabled={deleting.status === 'deleting'}
+                    >
+                      {deleting.status === 'deleting' && 'Deleting...'}
+                      {deleting.status === 'confirming' && 'Yes, delete'}
+                      {deleting.status === 'error' && 'Try again'}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={cancelDelete}
+                      disabled={deleting.status === 'deleting'}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>

@@ -309,3 +309,60 @@ main {
     grid-template-columns: 1fr;
   }
 }
+
+/* THREAD-21: delete a saved scan */
+.history-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.delete-button {
+  align-self: flex-end;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid #b3261e;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #b3261e;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background-color: #fdecea;
+}
+
+.delete-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background-color: #fdecea;
+}
+
+.delete-confirm p {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: #b3261e;
+}
+
+.danger-button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background-color: #b3261e;
+  color: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.danger-button:hover:not(:disabled) {
+  background-color: #8f1e17;
+}
+
+.danger-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}

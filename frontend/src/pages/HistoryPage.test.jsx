@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import HistoryPage from './HistoryPage'
 
@@ -117,5 +117,94 @@ describe('HistoryPage (THREAD-20)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "We couldn't load your saved scans. Something went wrong",
     )
+  })
+})
+
+describe('HistoryPage deleting a scan (THREAD-21)', () => {
+  // GET /api/scans answers with SCANS; DELETE /api/scans/:id answers with deleteResponse()
+  function stubListAndDelete(deleteResponse) {
+    stubFetch(async (url, options) =>
+      options?.method === 'DELETE' ? deleteResponse() : new Response(JSON.stringify(SCANS), { status: 200 }),
+    )
+  }
+
+  const deleteCalls = () => fetch.mock.calls.filter(([, options]) => options?.method === 'DELETE')
+
+  async function savedScans() {
+    return within(await screen.findByRole('list', { name: 'Saved scans' })).getAllByRole('listitem')
+  }
+
+  it('has a Delete button on each saved scan', async () => {
+    stubListAndDelete(async () => new Response(null, { status: 204 }))
+
+    renderHistory()
+    await savedScans()
+
+    expect(screen.getByRole('button', { name: 'Delete scan: 90% Cotton, 10% Elastane' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete scan: 100% Polyester' })).toBeInTheDocument()
+  })
+
+  it('asks for confirmation before deleting anything', async () => {
+    stubListAndDelete(async () => new Response(null, { status: 204 }))
+
+    renderHistory()
+    await savedScans()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete scan: 100% Polyester' }))
+
+    const confirm = screen.getByRole('group', { name: 'Confirm delete' })
+    expect(confirm).toHaveTextContent('Delete this scan?')
+    expect(deleteCalls()).toHaveLength(0)
+  })
+
+  it('deletes the scan after confirming and removes it from the list', async () => {
+    stubListAndDelete(async () => new Response(null, { status: 204 }))
+
+    renderHistory()
+    await savedScans()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete scan: 100% Polyester' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+
+    await waitFor(() => expect(screen.queryByText('100% Polyester')).not.toBeInTheDocument())
+    expect(deleteCalls()).toEqual([['http://localhost:8080/api/scans/3', expect.objectContaining({ method: 'DELETE' })]])
+    expect(await savedScans()).toHaveLength(1)
+    expect(screen.getByText('90% Cotton, 10% Elastane')).toBeInTheDocument()
+  })
+
+  it('keeps the scan when the user cancels', async () => {
+    stubListAndDelete(async () => new Response(null, { status: 204 }))
+
+    renderHistory()
+    await savedScans()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete scan: 100% Polyester' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('group', { name: 'Confirm delete' })).not.toBeInTheDocument()
+    expect(await savedScans()).toHaveLength(2)
+    expect(deleteCalls()).toHaveLength(0)
+  })
+
+  it('shows the error and keeps the scan when deleting fails', async () => {
+    stubListAndDelete(async () => new Response(JSON.stringify({ error: 'Something went wrong' }), { status: 500 }))
+
+    renderHistory()
+    await savedScans()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete scan: 100% Polyester' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+
+    expect(await screen.findByText("We couldn't delete this scan. Something went wrong")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+    expect(await savedScans()).toHaveLength(2)
+  })
+
+  it('drops a scan that was already deleted (404) from the list', async () => {
+    stubListAndDelete(async () => new Response(JSON.stringify({ error: 'Scan 3 not found' }), { status: 404 }))
+
+    renderHistory()
+    await savedScans()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete scan: 100% Polyester' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+
+    await waitFor(() => expect(screen.queryByText('100% Polyester')).not.toBeInTheDocument())
+    expect(await savedScans()).toHaveLength(1)
   })
 })

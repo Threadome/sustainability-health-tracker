@@ -52,4 +52,10 @@ public class ScanService {
         return scanRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Scan " + id + " not found"));
     }
+
+    /** THREAD-21: removes a saved scan (its scan_materials rows go with it), or 404. */
+    @Transactional
+    public void delete(long id) {
+        scanRepository.delete(findById(id));
+    }
 }
