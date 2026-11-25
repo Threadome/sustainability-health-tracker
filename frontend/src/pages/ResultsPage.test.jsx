@@ -51,6 +51,7 @@ function renderResults(state = { materials: MATERIALS }) {
       <Routes>
         <Route path="/" element={<h2>Entry form</h2>} />
         <Route path="/results" element={<ResultsPage />} />
+        <Route path="/history" element={<h2>History</h2>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -177,5 +178,64 @@ describe('ResultsPage (THREAD-18)', () => {
     expect(fetch).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Check another item' }))
     expect(screen.getByRole('heading', { name: 'Entry form' })).toBeInTheDocument()
+  })
+})
+
+// THREAD-19: answers POST /api/scores with SCORES and POST /api/scans with scanResponse
+function stubScoresAndSave(scanResponse) {
+  stubFetch(async (url) =>
+    url.endsWith('/api/scans') ? scanResponse() : new Response(JSON.stringify(SCORES), { status: 200 }),
+  )
+}
+
+describe('ResultsPage saving (THREAD-19)', () => {
+  const SAVED = { id: 1, materials: MATERIALS, sustainabilityScore: 65, healthScore: 66, createdAt: '2026-11-24T10:00:00Z' }
+
+  it('posts the materials to /api/scans and shows a confirmation', async () => {
+    stubScoresAndSave(async () => new Response(JSON.stringify(SAVED), { status: 201 }))
+
+    renderResults()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Scan saved.')
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:8080/api/scans',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ materials: MATERIALS }) }),
+    )
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('link', { name: 'history' }))
+    expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument()
+  })
+
+  it('disables the button while saving so the scan is not saved twice', async () => {
+    let answer
+    stubScoresAndSave(() => new Promise((resolve) => (answer = resolve)))
+
+    renderResults()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+
+    const button = screen.getByRole('button', { name: 'Saving...' })
+    expect(button).toBeDisabled()
+    fireEvent.click(button)
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith('/api/scans'))).toHaveLength(1)
+
+    answer(new Response(JSON.stringify(SAVED), { status: 201 }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Scan saved.')
+  })
+
+  it('shows an error and lets the user try again when saving fails', async () => {
+    stubScoresAndSave(
+      async () => new Response(JSON.stringify({ error: 'Something went wrong' }), { status: 500 }),
+    )
+
+    renderResults()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "We couldn't save this scan. Something went wrong",
+    )
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 })
