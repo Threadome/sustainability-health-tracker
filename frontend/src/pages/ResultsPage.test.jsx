@@ -50,7 +50,7 @@ function renderResults(state = { materials: MATERIALS }) {
     <MemoryRouter initialEntries={[{ pathname: '/results', state }]}>
       <Routes>
         <Route path="/" element={<h2>Entry form</h2>} />
-        <Route path="/results" element={<ResultsPage />} />
+        <Route path="/results/:id?" element={<ResultsPage />} />
         <Route path="/history" element={<h2>History</h2>} />
       </Routes>
     </MemoryRouter>,
@@ -237,5 +237,71 @@ describe('ResultsPage saving (THREAD-19)', () => {
     )
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+})
+
+describe('ResultsPage reopening a saved scan (THREAD-20)', () => {
+  const SAVED = { id: 7, materials: MATERIALS, sustainabilityScore: 65, healthScore: 66, createdAt: '2026-11-24T10:15:00Z' }
+
+  function stubSavedScan(scanResponse) {
+    stubFetch(async (url) =>
+      url.endsWith('/api/scans/7') ? scanResponse() : new Response(JSON.stringify(SCORES), { status: 200 }),
+    )
+  }
+
+  function renderSaved() {
+    return render(
+      <MemoryRouter initialEntries={['/results/7']}>
+        <Routes>
+          <Route path="/" element={<h2>Entry form</h2>} />
+          <Route path="/results/:id?" element={<ResultsPage />} />
+          <Route path="/history" element={<h2>History</h2>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('loads the scan, re-scores its materials and shows the full results', async () => {
+    stubSavedScan(async () => new Response(JSON.stringify(SAVED), { status: 200 }))
+
+    renderSaved()
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your saved scan...')
+    const sustainability = await screen.findByRole('article', { name: 'Sustainability score' })
+    expect(within(sustainability).getByText('65')).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Health score' })).getByText('66')).toBeInTheDocument()
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText(/Saved scan from/).querySelector('time')).toHaveAttribute(
+      'datetime',
+      '2026-11-24T10:15:00Z',
+    )
+
+    expect(fetch).toHaveBeenCalledWith('http://localhost:8080/api/scans/7', expect.objectContaining({ method: 'GET' }))
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:8080/api/scores',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ materials: MATERIALS }) }),
+    )
+  })
+
+  it('does not offer to save a scan that is already saved, and links back to history', async () => {
+    stubSavedScan(async () => new Response(JSON.stringify(SAVED), { status: 200 }))
+
+    renderSaved()
+    await screen.findByRole('article', { name: 'Sustainability score' })
+
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to history' }))
+    expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument()
+  })
+
+  it('shows an error when the scan does not exist', async () => {
+    stubSavedScan(async () => new Response(JSON.stringify({ error: 'Scan 7 not found' }), { status: 404 }))
+
+    renderSaved()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't open this scan. Scan 7 not found")
+    expect(fetch).not.toHaveBeenCalledWith('http://localhost:8080/api/scores', expect.anything())
+    fireEvent.click(screen.getByRole('button', { name: 'Back to history' }))
+    expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument()
   })
 })
