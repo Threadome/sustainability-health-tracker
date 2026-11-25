@@ -210,3 +210,38 @@ main {
   gap: 0.75rem;
   margin-top: 1.5rem;
 }
+/* THREAD-19: save a scan */
+.secondary-button {
+  padding: 0.6rem 1.2rem;
+  border: 2px solid #2f5d46;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #2f5d46;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background-color: #eef4f0;
+}
+
+.secondary-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.save-message {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+}
+
+.save-message.saved {
+  background-color: #e6f4ea;
+  color: #1e7a46;
+}
+
+.save-message.failed {
+  background-color: #fdecea;
+  color: #b3261e;
+}
