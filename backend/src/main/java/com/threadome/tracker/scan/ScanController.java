@@ -3,6 +3,7 @@ package com.threadome.tracker.scan;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,5 +41,12 @@ public class ScanController {
     @GetMapping("/api/scans/{id}")
     public ScanResponse get(@PathVariable long id) {
         return ScanResponse.from(scanService.findById(id));
+    }
+
+    // THREAD-21: 204 when deleted, 404 (via NotFoundException) when there is no such scan
+    @DeleteMapping("/api/scans/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id) {
+        scanService.delete(id);
     }
 }
