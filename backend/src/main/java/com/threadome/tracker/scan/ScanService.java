@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.threadome.tracker.common.NotFoundException;
 import com.threadome.tracker.items.MaterialEntry;
 import com.threadome.tracker.scoring.HealthScoreService;
 import com.threadome.tracker.scoring.SustainabilityScoreService;
@@ -37,5 +38,18 @@ public class ScanService {
                 .map(m -> new ScanMaterial(m.material().trim(), m.percentage()))
                 .toList();
         return scanRepository.save(new Scan(rows, sustainability, health));
+    }
+
+    /** THREAD-20: all saved scans, newest first. */
+    @Transactional(readOnly = true)
+    public List<Scan> findAll() {
+        return scanRepository.findAllByOrderByCreatedAtDescIdDesc();
+    }
+
+    /** THREAD-20: one saved scan, or 404. */
+    @Transactional(readOnly = true)
+    public Scan findById(long id) {
+        return scanRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Scan " + id + " not found"));
     }
 }

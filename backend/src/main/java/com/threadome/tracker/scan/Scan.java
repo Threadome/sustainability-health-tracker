@@ -42,10 +42,15 @@ public class Scan {
     protected Scan() {} // required by JPA
 
     public Scan(List<ScanMaterial> materials, int sustainabilityScore, int healthScore) {
+        this(materials, sustainabilityScore, healthScore, Instant.now());
+    }
+
+    // Package-private so tests can save scans with known timestamps (THREAD-20 ordering)
+    Scan(List<ScanMaterial> materials, int sustainabilityScore, int healthScore, Instant createdAt) {
         this.materials = new ArrayList<>(materials);
         this.sustainabilityScore = sustainabilityScore;
         this.healthScore = healthScore;
-        this.createdAt = Instant.now();
+        this.createdAt = createdAt;
     }
 
     public Long getId() { return id; }

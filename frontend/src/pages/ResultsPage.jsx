@@ -1,17 +1,25 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { apiPost } from '../api/client'
 import ScoreBreakdown from '../components/ScoreBreakdown'
 import ScoreCard from '../components/ScoreCard'
+import useSavedScan from '../hooks/useSavedScan'
 import useScores from '../hooks/useScores'
+import { formatDateTime } from '../utils/formatScan'
 
-// THREAD-18: the page users see after scoring an item. The entry form sends the item's
-// materials here in the router state ({ materials: [{ material, percentage }, ...] }).
+// THREAD-18: the page users see after scoring an item. It shows either
+// - a new item: the entry form sends its materials in the router state
+//   ({ materials: [{ material, percentage }, ...] }), or
+// - a saved scan (THREAD-20): /results/:id loads the scan from GET /api/scans/:id and
+//   re-scores its materials to get the written breakdown.
 export default function ResultsPage() {
+  const { id } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const materials = location.state?.materials || null
-  const { status, data, error } = useScores(materials)
+  const saved = useSavedScan(id)
+  const materials = id ? saved.data?.materials || null : location.state?.materials || null
+  const scores = useScores(materials)
+
   // THREAD-19: 'unsaved' | 'saving' | 'saved' | 'error'
   const [save, setSave] = useState({ status: 'unsaved', error: null })
 
@@ -28,7 +36,28 @@ export default function ResultsPage() {
     </button>
   )
 
-  if (status === 'idle') {
+  const backToHistory = (
+    <button type="button" className="secondary-button" onClick={() => navigate('/history')}>
+      Back to history
+    </button>
+  )
+
+  if (id && saved.status === 'error') {
+    return (
+      <section>
+        <h2>Results</h2>
+        <div className="results-error" role="alert">
+          <p>We couldn&apos;t open this scan. {saved.error?.message}</p>
+        </div>
+        <div className="results-actions">
+          {backToHistory}
+          {checkAnother}
+        </div>
+      </section>
+    )
+  }
+
+  if (scores.status === 'idle' && !id) {
     return (
       <section>
         <h2>Results</h2>
@@ -38,19 +67,21 @@ export default function ResultsPage() {
     )
   }
 
-  if (status === 'loading') {
+  // A saved scan is 'idle' here until GET /api/scans/:id has answered
+  if (scores.status === 'loading' || scores.status === 'idle') {
     return (
       <section>
         <h2>Results</h2>
         <div className="loading" role="status">
           <span className="spinner" aria-hidden="true" />
-          Calculating your scores...
+          {id ? 'Loading your saved scan...' : 'Calculating your scores...'}
         </div>
       </section>
     )
   }
 
-  if (status === 'error') {
+  if (scores.status === 'error') {
+    const error = scores.error
     return (
       <section>
         <h2>Results</h2>
@@ -64,14 +95,25 @@ export default function ResultsPage() {
             </ul>
           )}
         </div>
-        {checkAnother}
+        <div className="results-actions">
+          {id && backToHistory}
+          {checkAnother}
+        </div>
       </section>
     )
   }
 
+  const data = scores.data
   return (
     <section>
       <h2>Results</h2>
+      {id && (
+        <p className="saved-note">
+          Saved scan from{' '}
+          <time dateTime={saved.data.createdAt}>{formatDateTime(saved.data.createdAt)}</time>
+        </p>
+      )}
+
       <div className="score-cards">
         <ScoreCard
           title="Sustainability"
@@ -88,17 +130,20 @@ export default function ResultsPage() {
       <ScoreBreakdown breakdown={data.breakdown} />
 
       <div className="results-actions">
+        {id && backToHistory}
         {checkAnother}
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={saveScan}
-          disabled={save.status === 'saving' || save.status === 'saved'}
-        >
-          {save.status === 'saving' && 'Saving...'}
-          {save.status === 'saved' && 'Saved'}
-          {(save.status === 'unsaved' || save.status === 'error') && 'Save'}
-        </button>
+        {!id && (
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={saveScan}
+            disabled={save.status === 'saving' || save.status === 'saved'}
+          >
+            {save.status === 'saving' && 'Saving...'}
+            {save.status === 'saved' && 'Saved'}
+            {(save.status === 'unsaved' || save.status === 'error') && 'Save'}
+          </button>
+        )}
       </div>
 
       {save.status === 'saved' && (
