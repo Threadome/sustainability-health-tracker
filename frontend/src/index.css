@@ -584,3 +584,42 @@ main {
   word-break: break-word;
   font-size: 0.85rem;
 }
+
+/* THREAD-25: form filled in from a tag photo */
+.prefill-banner {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background-color: #e8f3ec;
+  border: 1px solid #b9d6c4;
+  color: #2f5d46;
+}
+
+.prefill-banner p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.prefill-banner ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  color: #8a5700;
+  font-weight: normal;
+}
+
+.entry-row {
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+}
+
+.entry-row.check {
+  padding: 0.4rem;
+  background-color: #fff4e0;
+  outline: 2px solid #f0c36d;
+}
+
+.entry-row-flag {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: #8a5700;
+}

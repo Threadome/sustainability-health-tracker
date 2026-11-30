@@ -9,7 +9,10 @@ import TagReadResult from './TagReadResult'
 // THREAD-24: onReadTag(file, { onProgress, signal }) reads the tag and resolves to
 // { text, items, total, section, warnings } (see ocr/readTag.js). While it runs we show a progress bar
 // and a Cancel button. If it rejects, the error's message is shown in red.
-export default function TagPhotoUpload({ onReadTag }) {
+//
+// THREAD-25: onResult(result) is called with the same result when reading finishes, so the page can
+// fill in the entry form.
+export default function TagPhotoUpload({ onReadTag, onResult }) {
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [error, setError] = useState(null)
@@ -90,6 +93,7 @@ export default function TagPhotoUpload({ onReadTag }) {
       })
       if (controller.signal.aborted) return
       setReading({ status: 'done', result })
+      onResult?.(result)
     } catch (err) {
       if (controller.signal.aborted || err.name === 'AbortError') {
         setReading({ status: 'idle' })
