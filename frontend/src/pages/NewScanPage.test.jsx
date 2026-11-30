@@ -38,4 +38,15 @@ describe('NewScanPage', () => {
 
     expect(await screen.findByText('Backend offline')).toBeInTheDocument()
   })
+
+  // THREAD-23
+  it('shows the "Scan a tag photo" section above the entry form', async () => {
+    stubFetch(async () => new Response(JSON.stringify({ status: 'ok' }), { status: 200 }))
+
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Scan a tag photo' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Choose a tag photo')).toBeInTheDocument()
+    await screen.findByText('Backend connected')
+  })
 })

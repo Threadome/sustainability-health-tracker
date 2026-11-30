@@ -366,3 +366,120 @@ main {
   cursor: default;
   opacity: 0.7;
 }
+
+
+/* THREAD-23: tag photo upload */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tag-upload {
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.tag-upload h3 {
+  margin: 0 0 0.25rem;
+}
+
+.tag-upload-tips {
+  margin: 0 0 0.75rem;
+  color: #5b6b62;
+}
+
+.tag-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1.25rem 1rem;
+  border: 2px dashed #9bb8a7;
+  border-radius: 8px;
+  background-color: #f6f8f5;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tag-dropzone:hover,
+.tag-dropzone.dragging,
+.tag-dropzone:focus-within {
+  border-color: #2f5d46;
+  background-color: #eef4f0;
+}
+
+.tag-dropzone-main {
+  font-weight: 600;
+  color: #2f5d46;
+}
+
+.tag-dropzone-hint {
+  font-size: 0.9rem;
+  color: #5b6b62;
+}
+
+.tag-upload-error {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background-color: #fdecea;
+  color: #b3261e;
+}
+
+.tag-upload-message {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background-color: #e6f4ea;
+  color: #1e7a46;
+}
+
+.tag-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-top: 1rem;
+}
+
+.tag-preview img {
+  max-width: 12rem;
+  max-height: 12rem;
+  border-radius: 6px;
+  border: 1px solid #d5e0d9;
+  object-fit: contain;
+}
+
+.tag-preview-info {
+  flex: 1 1 12rem;
+}
+
+.tag-preview-name {
+  margin: 0 0 0.75rem;
+  word-break: break-all;
+}
+
+.tag-preview-name span {
+  color: #5b6b62;
+}
+
+.tag-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.primary-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}

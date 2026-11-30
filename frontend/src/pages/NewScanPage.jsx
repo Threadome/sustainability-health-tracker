@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { apiGet } from '../api/client'
 import ItemEntryForm from '../components/ItemEntryForm'
+import TagPhotoUpload from '../components/TagPhotoUpload'
+import { readTag } from '../ocr/readTag'
 
 export default function NewScanPage() {
   const [backendStatus, setBackendStatus] = useState('checking')
@@ -19,6 +21,7 @@ export default function NewScanPage() {
         {backendStatus === 'connected' && 'Backend connected'}
         {backendStatus === 'offline' && 'Backend offline'}
       </p>
+      <TagPhotoUpload onReadTag={readTag} />
       <ItemEntryForm />
     </section>
   )
