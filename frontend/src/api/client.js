@@ -2,7 +2,8 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 async function request(method, path, body) {
-  const options = { method, headers: { Accept: 'application/json' } }
+  // THREAD-26: credentials 'include' sends the login session cookie with every call
+  const options = { method, headers: { Accept: 'application/json' }, credentials: 'include' }
   if (body instanceof FormData) {
     // File uploads: the browser sets the multipart Content-Type (with its boundary) itself
     options.body = body

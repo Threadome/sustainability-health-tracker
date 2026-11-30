@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
+import com.threadome.tracker.auth.EmailAlreadyUsedException;
+import com.threadome.tracker.auth.InvalidCredentialsException;
+import com.threadome.tracker.auth.NotLoggedInException;
 import com.threadome.tracker.ocr.InvalidTagPhotoException;
 import com.threadome.tracker.ocr.TagPhotoTooLargeException;
 import com.threadome.tracker.ocr.TagPhotoValidator;
@@ -62,5 +65,18 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiError handleMissingPart(MissingServletRequestPartException ex) {
         return new ApiError("No file was sent", List.of("Send the photo in a form field called \"" + ex.getRequestPartName() + "\"."));
+    }
+
+    // THREAD-26: register and login
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiError handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
+        return ApiError.of(ex.getMessage());
+    }
+
+    @ExceptionHandler({InvalidCredentialsException.class, NotLoggedInException.class})
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ApiError handleUnauthorized(RuntimeException ex) {
+        return ApiError.of(ex.getMessage());
     }
 }
