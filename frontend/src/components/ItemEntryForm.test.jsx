@@ -24,11 +24,11 @@ function ResultsProbe() {
   return <pre data-testid="results-state">{JSON.stringify(location.state)}</pre>
 }
 
-function renderForm() {
+function renderForm(props = {}) {
   return render(
     <MemoryRouter>
       <Routes>
-        <Route path="/" element={<ItemEntryForm />} />
+        <Route path="/" element={<ItemEntryForm {...props} />} />
         <Route path="/results" element={<ResultsProbe />} />
       </Routes>
     </MemoryRouter>,
@@ -132,5 +132,89 @@ describe('ItemEntryForm submit (THREAD-18)', () => {
 
     fireEvent.change(screen.getByPlaceholderText('%'), { target: { value: '60' } })
     expect(screen.getByRole('button', { name: 'Get scores' })).toBeDisabled()
+  })
+})
+describe('ItemEntryForm pre-filled from a tag photo (THREAD-25)', () => {
+  const PREFILL = {
+    initialRows: [
+      { material: 'Cotton', percentage: '60', check: 'Please check this one: the tag said “COTTN”.' },
+      { material: 'Polyester', percentage: '40' },
+    ],
+    prefillWarnings: ['We read "COTTN" as Cotton. Please check it.'],
+  }
+
+  it('puts the materials and percentages in the form fields, with the banner and warnings', async () => {
+    stubMaterials(okJson(MATERIALS))
+
+    renderForm(PREFILL)
+    await screen.findByRole('option', { name: 'Cotton' })
+
+    expect(screen.getByText('We filled this in from your photo. Please check it before calculating.')).toBeInTheDocument()
+    expect(screen.getByText('We read "COTTN" as Cotton. Please check it.')).toBeInTheDocument()
+    const selects = screen.getAllByRole('combobox', { name: 'Material' })
+    expect(selects.map((s) => s.value)).toEqual(['Cotton', 'Polyester'])
+    expect(screen.getAllByPlaceholderText('%').map((i) => i.value)).toEqual(['60', '40'])
+    expect(screen.getByText('Total: 100% ✓')).toBeInTheDocument()
+  })
+
+  it('shows a flagged row in amber until the user picks the material', async () => {
+    stubMaterials(okJson(MATERIALS))
+
+    renderForm(PREFILL)
+    await screen.findByRole('option', { name: 'Cotton' })
+    const flag = screen.getByText('Please check this one: the tag said “COTTN”.')
+    expect(flag.closest('.entry-row')).toHaveClass('check')
+
+    fireEvent.change(screen.getAllByRole('combobox', { name: 'Material' })[0], { target: { value: 'Linen' } })
+
+    expect(screen.queryByText('Please check this one: the tag said “COTTN”.')).not.toBeInTheDocument()
+    expect(document.querySelector('.entry-row.check')).toBeNull()
+  })
+
+  it('keeps every field editable and submits the corrected values like manual entry', async () => {
+    stubMaterials(okJson(MATERIALS))
+
+    renderForm(PREFILL)
+    await screen.findByRole('option', { name: 'Cotton' })
+    const [first, second] = screen.getAllByPlaceholderText('%')
+    fireEvent.change(first, { target: { value: '70' } })
+    fireEvent.change(second, { target: { value: '30' } })
+    fireEvent.change(screen.getAllByRole('combobox', { name: 'Material' })[1], { target: { value: 'Linen' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add material' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[2])
+    fireEvent.click(screen.getByRole('button', { name: 'Get scores' }))
+
+    expect(JSON.parse(screen.getByTestId('results-state').textContent)).toEqual({
+      materials: [
+        { material: 'Cotton', percentage: 70 },
+        { material: 'Linen', percentage: 30 },
+      ],
+    })
+  })
+
+  it('leaves an unknown material empty so it must be chosen before submitting', async () => {
+    stubMaterials(okJson(MATERIALS))
+
+    renderForm({
+      initialRows: [
+        { material: '', percentage: '100', check: "Please check this one: we didn't recognise “QIVIUT”." },
+      ],
+    })
+    await screen.findByRole('option', { name: 'Cotton' })
+
+    const select = screen.getByRole('combobox', { name: 'Material' })
+    expect(select.value).toBe('')
+    expect(select).toBeRequired()
+    expect(screen.getByText("Please check this one: we didn't recognise “QIVIUT”.")).toBeInTheDocument()
+  })
+
+  it('shows no banner for normal manual entry', async () => {
+    stubMaterials(okJson(MATERIALS))
+
+    renderForm()
+    await screen.findByRole('option', { name: 'Cotton' })
+
+    expect(screen.queryByText(/We filled this in from your photo/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('combobox', { name: 'Material' })).toHaveLength(1)
   })
 })

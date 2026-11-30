@@ -1,6 +1,7 @@
 // THREAD-24: shows what was read from the tag photo: the materials found, anything the user should
-// check (amber), the warnings from the backend, and the raw text in a "What we read" box.
-// THREAD-25 will use the same result to fill in the form.
+// check (amber), and the raw text in a "What we read" box.
+// THREAD-25: the same result fills in the form below, and the warnings are shown there, next to the
+// rows the user needs to fix.
 
 function formatPercent(value) {
   return `${Number.isInteger(value) ? value : value.toFixed(1)}%`
@@ -33,7 +34,7 @@ function ItemRow({ item }) {
 }
 
 export default function TagReadResult({ result }) {
-  const { text, items = [], total, section, warnings = [] } = result
+  const { text, items = [], total, section } = result
   const found = items.length > 0
 
   return (
@@ -55,15 +56,7 @@ export default function TagReadResult({ result }) {
         <p className="ocr-result-title">We couldn&apos;t read this tag. Try another photo or enter the materials below.</p>
       )}
 
-      {found && warnings.length > 0 && (
-        <ul className="ocr-warnings" aria-label="Things to check">
-          {warnings.map((w, i) => (
-            <li key={i}>{w}</li>
-          ))}
-        </ul>
-      )}
-
-      {found && <p className="ocr-hint">Enter these in the form below. Filling it in for you is coming soon.</p>}
+      {found && <p className="ocr-hint">We&apos;ve filled in the form below. Please check it before calculating.</p>}
 
       <details className="ocr-raw">
         <summary>What we read</summary>

@@ -116,6 +116,18 @@ describe('TagPhotoUpload', () => {
     expect(onReadTag).toHaveBeenCalledWith(photo, expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 
+  // THREAD-25
+  it('passes the result to onResult so the form can be filled in', async () => {
+    const result = { text: '100% COTTON', items: [], total: 0, section: null, warnings: [] }
+    const onResult = vi.fn()
+    render(<TagPhotoUpload onReadTag={vi.fn().mockResolvedValue(result)} onResult={onResult} />)
+
+    pick(fakeFile('tag.jpg', 'image/jpeg'))
+    fireEvent.click(screen.getByRole('button', { name: 'Read tag' }))
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(result))
+  })
+
   it('flags guesses and unknown materials for the user to check', async () => {
     const onReadTag = vi.fn().mockResolvedValue({
       text: '60% COTTN 40% QIVIUT',
@@ -134,7 +146,7 @@ describe('TagPhotoUpload', () => {
 
     expect(await screen.findByText('Please check this one: the tag said “COTTN”.')).toBeInTheDocument()
     expect(screen.getByText('We don\'t know this one. Please choose it yourself.')).toBeInTheDocument()
-    expect(screen.getByText('We read "COTTN" as Cotton. Please check it.')).toBeInTheDocument()
+    expect(screen.getByText("We've filled in the form below. Please check it before calculating.")).toBeInTheDocument()
   })
 
   it('says so when nothing could be read, and still shows the raw text', async () => {
