@@ -238,6 +238,21 @@ describe('ResultsPage saving (THREAD-19)', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
+  // THREAD-27
+  it('asks the user to log in when saving while logged out (401)', async () => {
+    stubScoresAndSave(
+      async () => new Response(JSON.stringify({ error: 'You are not logged in.' }), { status: 401 }),
+    )
+
+    renderResults()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Saved scans belong to your account.')
+    expect(within(alert).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
+    expect(within(alert).getByRole('link', { name: 'register' })).toHaveAttribute('href', '/register')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
 })
 
 describe('ResultsPage reopening a saved scan (THREAD-20)', () => {
@@ -303,5 +318,16 @@ describe('ResultsPage reopening a saved scan (THREAD-20)', () => {
     expect(fetch).not.toHaveBeenCalledWith('http://localhost:8080/api/scores', expect.anything())
     fireEvent.click(screen.getByRole('button', { name: 'Back to history' }))
     expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument()
+  })
+
+  // THREAD-27: someone else's scan looks exactly like a missing one (404), covered above
+  it('asks the user to log in when opening a saved scan while logged out (401)', async () => {
+    stubSavedScan(async () => new Response(JSON.stringify({ error: 'You are not logged in.' }), { status: 401 }))
+
+    renderSaved()
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent("We couldn't open this scan. You are not logged in.")
+    expect(within(alert).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
   })
 })

@@ -118,6 +118,19 @@ describe('HistoryPage (THREAD-20)', () => {
       "We couldn't load your saved scans. Something went wrong",
     )
   })
+  // THREAD-27
+  it('asks the user to log in when the API says they are not logged in (401)', async () => {
+    stubFetch(
+      async () => new Response(JSON.stringify({ error: 'You are not logged in.' }), { status: 401 }),
+    )
+
+    renderHistory()
+
+    expect(await screen.findByText(/saved scans are private to your account/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'create an account' })).toHaveAttribute('href', '/register')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })
 
 describe('HistoryPage deleting a scan (THREAD-21)', () => {
