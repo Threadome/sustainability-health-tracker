@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import TagPhotoUpload from './TagPhotoUpload'
 
 const ERROR = 'Please upload a JPG or PNG photo under 10 MB'
@@ -91,26 +91,103 @@ describe('TagPhotoUpload', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(ERROR)
   })
 
-  it('Read tag passes the photo on and shows the result', async () => {
-    const onReadTag = vi.fn().mockResolvedValue('Photo received (1 KB).')
+  it('Read tag passes the photo on and shows what was found', async () => {
+    const onReadTag = vi.fn().mockResolvedValue({
+      text: '80% WOOL / LAINE\n20% POLYAMIDE',
+      items: [
+        { material: 'Wool', percentage: 80, matchedText: 'WOOL', confidence: 'EXACT' },
+        { material: 'Nylon', percentage: 20, matchedText: 'POLYAMIDE', confidence: 'ALIAS' },
+      ],
+      total: 100,
+      section: 'SHELL',
+      warnings: [],
+    })
     render(<TagPhotoUpload onReadTag={onReadTag} />)
     const photo = fakeFile('tag.jpg', 'image/jpeg')
 
     pick(photo)
     fireEvent.click(screen.getByRole('button', { name: 'Read tag' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Photo received (1 KB).')
-    expect(onReadTag).toHaveBeenCalledWith(photo)
+    expect(await screen.findByText('We found 2 materials (shell):')).toBeInTheDocument()
+    expect(screen.getByText('Wool')).toBeInTheDocument()
+    expect(screen.getByText('(the tag said “POLYAMIDE”)', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Total: 100%')).toBeInTheDocument()
+    expect(screen.getByText('What we read')).toBeInTheDocument()
+    expect(onReadTag).toHaveBeenCalledWith(photo, expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 
-  it('shows the message in red when reading fails, without crashing', async () => {
-    const onReadTag = vi.fn().mockRejectedValue(new Error(ERROR))
+  it('flags guesses and unknown materials for the user to check', async () => {
+    const onReadTag = vi.fn().mockResolvedValue({
+      text: '60% COTTN 40% QIVIUT',
+      items: [
+        { material: 'Cotton', percentage: 60, matchedText: 'COTTN', confidence: 'FUZZY' },
+        { material: 'Other / Unknown', percentage: 40, matchedText: 'QIVIUT', confidence: 'UNKNOWN' },
+      ],
+      total: 100,
+      section: null,
+      warnings: ['We read "COTTN" as Cotton. Please check it.', 'We didn\'t recognise "QIVIUT". Please choose the right material.'],
+    })
     render(<TagPhotoUpload onReadTag={onReadTag} />)
 
     pick(fakeFile('tag.jpg', 'image/jpeg'))
     fireEvent.click(screen.getByRole('button', { name: 'Read tag' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR)
+    expect(await screen.findByText('Please check this one: the tag said “COTTN”.')).toBeInTheDocument()
+    expect(screen.getByText('We don\'t know this one. Please choose it yourself.')).toBeInTheDocument()
+    expect(screen.getByText('We read "COTTN" as Cotton. Please check it.')).toBeInTheDocument()
+  })
+
+  it('says so when nothing could be read, and still shows the raw text', async () => {
+    const onReadTag = vi.fn().mockResolvedValue({
+      text: 'as corto\ngLAST AN',
+      items: [],
+      total: 0,
+      section: null,
+      warnings: ["We couldn't find any materials with percentages in this text."],
+    })
+    render(<TagPhotoUpload onReadTag={onReadTag} />)
+
+    pick(fakeFile('tag.jpg', 'image/jpeg'))
+    fireEvent.click(screen.getByRole('button', { name: 'Read tag' }))
+
+    expect(
+      await screen.findByText("We couldn't read this tag. Try another photo or enter the materials below."),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/as corto/)).toBeInTheDocument()
+  })
+
+  it('shows progress while reading, and Cancel stops it', async () => {
+    let report
+    const onReadTag = vi.fn(
+      (file, { onProgress, signal }) =>
+        new Promise((resolve, reject) => {
+          report = onProgress
+          signal.addEventListener('abort', () => reject(Object.assign(new Error('Cancelled'), { name: 'AbortError' })))
+        }),
+    )
+    render(<TagPhotoUpload onReadTag={onReadTag} />)
+
+    pick(fakeFile('tag.jpg', 'image/jpeg'))
+    fireEvent.click(screen.getByRole('button', { name: 'Read tag' }))
+    expect(screen.getByText('Getting the reader ready...')).toBeInTheDocument()
+
+    act(() => report('reading', 0.42))
+    expect(screen.getByText('Reading the tag... 42%')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Read tag' })).toBeEnabled())
+    expect(screen.queryByText(/Reading the tag/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the message in red when reading fails, without crashing', async () => {
+    const onReadTag = vi.fn().mockRejectedValue(new Error("We couldn't read this tag."))
+    render(<TagPhotoUpload onReadTag={onReadTag} />)
+
+    pick(fakeFile('tag.jpg', 'image/jpeg'))
+    fireEvent.click(screen.getByRole('button', { name: 'Read tag' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't read this tag.")
     expect(screen.getByRole('button', { name: 'Read tag' })).toBeEnabled()
   })
 

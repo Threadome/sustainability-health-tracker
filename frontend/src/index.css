@@ -483,3 +483,104 @@ main {
   cursor: default;
   opacity: 0.7;
 }
+
+/* THREAD-24: reading the tag */
+.ocr-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 1rem;
+}
+
+.ocr-progress label {
+  flex: 1 1 100%;
+  color: #5b6b62;
+}
+
+.ocr-progress progress {
+  flex: 1 1 12rem;
+  height: 0.75rem;
+  accent-color: #2f5d46;
+}
+
+.ocr-result {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background-color: #f6f8f5;
+  border: 1px solid #d5e0d9;
+}
+
+.ocr-result-title {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.ocr-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ocr-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+}
+
+.ocr-item.check {
+  background-color: #fff4e0;
+}
+
+.ocr-flag {
+  flex: 1 1 100%;
+  font-size: 0.9rem;
+  color: #8a5700;
+}
+
+.ocr-note {
+  font-size: 0.9rem;
+  color: #5b6b62;
+}
+
+.ocr-total {
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+}
+
+.ocr-warnings {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem 0.5rem 1.75rem;
+  border-radius: 6px;
+  background-color: #fff4e0;
+  color: #8a5700;
+}
+
+.ocr-hint {
+  margin: 0.75rem 0 0;
+  color: #5b6b62;
+}
+
+.ocr-raw {
+  margin-top: 0.75rem;
+}
+
+.ocr-raw summary {
+  cursor: pointer;
+  color: #2f5d46;
+}
+
+.ocr-raw pre {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background-color: #fff;
+  border: 1px solid #d5e0d9;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.85rem;
+}
