@@ -623,3 +623,93 @@ main {
   font-size: 0.9rem;
   color: #8a5700;
 }
+
+/* THREAD-26: register and login */
+.auth-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.auth-user {
+  color: #d9eadf;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.logout-button {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid #d9eadf;
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background-color: #244a37;
+}
+
+.auth-page {
+  max-width: 24rem;
+  margin: 0 auto;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  border-radius: 10px;
+  background-color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.auth-form label {
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.auth-form input {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #b9c9bf;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.auth-form input:focus {
+  outline: 2px solid #2f5d46;
+  outline-offset: 1px;
+}
+
+.auth-form .primary-button {
+  margin-top: 1rem;
+}
+
+.auth-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #5c6b62;
+}
+
+.auth-error {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  background-color: #fdecea;
+  color: #b3261e;
+  list-style: none;
+}
+
+.auth-switch {
+  text-align: center;
+  color: #5c6b62;
+}
+
+@media (max-width: 600px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+}

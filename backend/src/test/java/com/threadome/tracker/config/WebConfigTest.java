@@ -41,4 +41,14 @@ class WebConfigTest {
         mockMvc.perform(get("/api/health").header("Origin", "http://evil.example"))
                 .andExpect(status().isForbidden());
     }
+
+    // THREAD-26: the browser only sends the login cookie cross-origin if this header is "true"
+    @Test
+    void allowsCredentialsForTheLoginCookie() throws Exception {
+        mockMvc.perform(options("/api/login")
+                        .header("Origin", FRONTEND)
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
 }
