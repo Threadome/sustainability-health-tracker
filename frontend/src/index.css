@@ -713,3 +713,11 @@ main {
     gap: 0.5rem 1rem;
   }
 }
+
+/* THREAD-27: history is private to each account */
+.login-needed {
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  background-color: #e8f3ec;
+  border: 1px solid #b9d6c4;
+}

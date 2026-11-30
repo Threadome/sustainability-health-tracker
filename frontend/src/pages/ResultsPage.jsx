@@ -12,6 +12,7 @@ import { formatDateTime } from '../utils/formatScan'
 //   ({ materials: [{ material, percentage }, ...] }), or
 // - a saved scan (THREAD-20): /results/:id loads the scan from GET /api/scans/:id and
 //   re-scores its materials to get the written breakdown.
+// THREAD-27: saving and opening saved scans need a logged-in user (the backend answers 401).
 export default function ResultsPage() {
   const { id } = useParams()
   const location = useLocation()
@@ -48,6 +49,11 @@ export default function ResultsPage() {
         <h2>Results</h2>
         <div className="results-error" role="alert">
           <p>We couldn&apos;t open this scan. {saved.error?.message}</p>
+          {saved.error?.status === 401 && (
+            <p>
+              <Link to="/login">Log in</Link> to open your saved scans.
+            </p>
+          )}
         </div>
         <div className="results-actions">
           {backToHistory}
@@ -151,7 +157,13 @@ export default function ResultsPage() {
           Scan saved. You can find it in your <Link to="/history">history</Link>.
         </p>
       )}
-      {save.status === 'error' && (
+      {save.status === 'error' && save.error?.status === 401 && (
+        <p className="save-message failed" role="alert">
+          Saved scans belong to your account. <Link to="/login">Log in</Link> or{' '}
+          <Link to="/register">register</Link> to save scans to your history.
+        </p>
+      )}
+      {save.status === 'error' && save.error?.status !== 401 && (
         <p className="save-message failed" role="alert">
           We couldn&apos;t save this scan. {save.error?.message} Please try again.
         </p>

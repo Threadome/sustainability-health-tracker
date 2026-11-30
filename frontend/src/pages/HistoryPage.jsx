@@ -17,6 +17,7 @@ function ScoreBadge({ label, score }) {
 // Clicking one reopens it on the results page at /results/:id.
 // THREAD-21: each scan has a Delete button, which asks for confirmation before calling
 // DELETE /api/scans/:id.
+// THREAD-27: history is private, so the backend answers 401 when nobody is logged in.
 export default function HistoryPage() {
   const [state, setState] = useState({ status: 'loading', scans: [], error: null })
   // THREAD-21: the scan being confirmed or deleted, and the last delete error
@@ -71,7 +72,14 @@ export default function HistoryPage() {
         </div>
       )}
 
-      {state.status === 'error' && (
+      {state.status === 'error' && state.error?.status === 401 && (
+        <p className="login-needed">
+          Your saved scans are private to your account. <Link to="/login">Log in</Link> or{' '}
+          <Link to="/register">create an account</Link> to see them.
+        </p>
+      )}
+
+      {state.status === 'error' && state.error?.status !== 401 && (
         <div className="results-error" role="alert">
           <p>We couldn&apos;t load your saved scans. {state.error?.message}</p>
         </div>

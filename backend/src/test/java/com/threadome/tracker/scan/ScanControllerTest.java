@@ -13,9 +13,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
-// THREAD-19: POST /api/scans, against the Flyway seed data
+import com.threadome.tracker.auth.TestUsers;
+import com.threadome.tracker.auth.User;
+import com.threadome.tracker.auth.UserRepository;
+
+// THREAD-19: POST /api/scans, against the Flyway seed data (THREAD-27: logged in as Ana)
 @SpringBootTest
 @AutoConfigureMockMvc
 class ScanControllerTest {
@@ -26,9 +31,19 @@ class ScanControllerTest {
     @Autowired
     private ScanRepository scanRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    // THREAD-27: the scans endpoints need a logged-in user
+    private User ana;
+    private MockHttpSession anaSession;
+
     @BeforeEach
-    void clearScans() {
+    void clearScansAndLogIn() {
         scanRepository.deleteAll();
+        userRepository.deleteAll();
+        ana = TestUsers.create(userRepository, "ana@example.com");
+        anaSession = TestUsers.loggedInAs(ana);
     }
 
     @Test
@@ -40,7 +55,7 @@ class ScanControllerTest {
                 ] }
                 """;
 
-        mockMvc.perform(post("/api/scans")
+        mockMvc.perform(post("/api/scans").session(anaSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -59,6 +74,7 @@ class ScanControllerTest {
         assertThat(scan.getSustainabilityScore()).isEqualTo(65);
         assertThat(scan.getHealthScore()).isEqualTo(66);
         assertThat(scan.getCreatedAt()).isNotNull();
+        assertThat(scan.getUserId()).isEqualTo(ana.getId());
         assertThat(scan.getMaterials()).extracting(ScanMaterial::getMaterial)
                 .containsExactly("Cotton", "Elastane");
         assertThat(scan.getMaterials()).extracting(ScanMaterial::getPercentage)
@@ -71,7 +87,7 @@ class ScanControllerTest {
                 { "materials": [ { "material": "Mystery Fibre", "percentage": 100 } ] }
                 """;
 
-        mockMvc.perform(post("/api/scans")
+        mockMvc.perform(post("/api/scans").session(anaSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -87,7 +103,7 @@ class ScanControllerTest {
                 { "materials": [ { "material": "Cotton", "percentage": 85 } ] }
                 """;
 
-        mockMvc.perform(post("/api/scans")
+        mockMvc.perform(post("/api/scans").session(anaSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isBadRequest())
@@ -98,7 +114,7 @@ class ScanControllerTest {
 
     @Test
     void noMaterials_returns400AndSavesNothing() throws Exception {
-        mockMvc.perform(post("/api/scans")
+        mockMvc.perform(post("/api/scans").session(anaSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "materials": [] }
